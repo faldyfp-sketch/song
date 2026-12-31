@@ -16,3 +16,36 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: bash ./gradlew :app:testDebugUnitTest --console=plain
+
+  # Menggabungkan usulan kriteria yang lolos uji. Usulan dari luar repo ini tidak pernah otomatis.
+  gabung:
+    needs: uji
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      !github.event.pull_request.draft &&
+      startsWith(github.event.pull_request.head.ref, 'claude/kriteria')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # Pemeriksa diambil dari main, bukan dari usulan.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Periksa isi usulan
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' > "$RUNNER_TEMP/berkas.txt"
+          gh api "repos/$GITHUB_REPOSITORY/contents/rules/rules.json?ref=$HEAD_SHA" \
+            -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/usulan.json"
+          node .github/scripts/cek-usulan.mjs rules/rules.json "$RUNNER_TEMP/usulan.json" "$RUNNER_TEMP/berkas.txt"
+      - name: Gabungkan
+        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$HEAD_SHA"
