@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
         val scanner = viewModel
         song.flaggedApps = scanner::flaggedApps
         song.startScan = scanner::startScan
+        song.findApps = scanner::findRemovable
         setContent { PembersihApp(scanner, song) }
     }
 

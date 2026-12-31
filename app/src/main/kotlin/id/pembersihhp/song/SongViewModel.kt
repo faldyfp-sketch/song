@@ -34,12 +34,21 @@ class SongViewModel(application: Application) : AndroidViewModel(application), S
     private var cue: MouthCue? = null
     private var announceScan = false
 
+    /** Setelah menjawab, Song mendengarkan lagi sampai pengguna diam atau berkata "berhenti". */
+    private var handsFree = false
+    private var packageAfterSpeech: String? = null
+
+    /** Aplikasi yang halaman detailnya diminta dibuka lewat suara. */
+    var requestedPackage by mutableStateOf<String?>(null)
+        private set
+
     /** Hanya obrolan bebas; inilah satu-satunya yang dikirim ke AI. */
     private var conversation = emptyList<SongLine>()
 
     /** Dihubungkan oleh MainActivity. null berarti HP belum dipindai. */
     var flaggedApps: () -> List<ScannedApp>? = { null }
     var startScan: () -> Unit = {}
+    var findApps: (String) -> List<ScannedApp>? = { null }
 
     var state by mutableStateOf(SongState())
         private set
@@ -70,22 +79,43 @@ class SongViewModel(application: Application) : AndroidViewModel(application), S
             halt()
             return
         }
+        handsFree = true
+        listen()
+    }
+
+    private fun listen() {
         state = state.copy(phase = SongPhase.LISTENING, notice = null)
         voice?.listen(state.language)
     }
 
+    fun requestHandled() {
+        requestedPackage = null
+    }
+
     /** Hentikan semua kegiatan, misalnya saat aplikasi tidak lagi terlihat. */
     fun halt() {
+        handsFree = false
+        interrupt()
+    }
+
+    private fun interrupt() {
+        packageAfterSpeech = null
         thinking?.cancel()
         voice?.stop()
         cue = null
         state = state.copy(phase = SongPhase.IDLE)
     }
 
+    /** Pertanyaan yang diketik. */
     fun submit(text: String) {
+        handsFree = false
+        answer(text)
+    }
+
+    private fun answer(text: String) {
         val question = text.trim()
         if (question.isEmpty()) return
-        halt()
+        interrupt()
         state = state.copy(notice = null)
         addLine(SongLine(fromUser = true, text = question))
         when (SongCommands.parse(question)) {
@@ -107,11 +137,53 @@ class SongViewModel(application: Application) : AndroidViewModel(application), S
             }
             SongCommand.HELP -> say(
                 pick(
-                    "Saya Song. Katakan pindai HP, hasil pindai, atau baca pesan WhatsApp.",
-                    "I'm Song. Say scan my phone, scan results, or read my WhatsApp messages.",
+                    "Saya Song. Katakan pindai HP, hasil pindai, hapus aplikasi diikuti namanya, atau baca pesan WhatsApp. Katakan berhenti untuk selesai.",
+                    "I'm Song. Say scan my phone, scan results, uninstall followed by an app name, or read my WhatsApp messages. Say stop to finish.",
                 ),
             )
-            null -> chat(question)
+            SongCommand.STOP -> {
+                handsFree = false
+                say(pick("Baik, sampai nanti.", "Okay, talk to you later."))
+            }
+            null -> {
+                val appName = SongCommands.appToRemove(question)
+                if (appName != null) prepareRemoval(appName) else chat(question)
+            }
+        }
+    }
+
+    private fun prepareRemoval(name: String) {
+        val matches = findApps(name)
+        when {
+            matches == null -> say(
+                pick(
+                    "HP ini belum dipindai. Katakan pindai HP dulu.",
+                    "This phone hasn't been scanned yet. Say scan my phone first.",
+                ),
+            )
+            matches.isEmpty() -> say(
+                pick(
+                    "Saya tidak menemukan aplikasi bernama $name yang bisa dihapus.",
+                    "I couldn't find a removable app called $name.",
+                ),
+            )
+            matches.size > 1 -> say(
+                pick(
+                    "Ada beberapa yang mirip: ${matches.take(3).joinToString { it.facts.label }}. Sebutkan nama lengkapnya.",
+                    "Several match: ${matches.take(3).joinToString { it.facts.label }}. Say the full name.",
+                ),
+            )
+            else -> {
+                handsFree = false
+                val app = matches.single().facts
+                say(
+                    pick(
+                        "Saya buka halaman ${app.label}. Tekan Hapus aplikasi untuk mengonfirmasi.",
+                        "Opening ${app.label}. Tap Hapus aplikasi to confirm.",
+                    ),
+                )
+                packageAfterSpeech = app.packageName
+            }
         }
     }
 
@@ -216,9 +288,10 @@ class SongViewModel(application: Application) : AndroidViewModel(application), S
 
     private fun pick(id: String, en: String) = state.language.pick(id, en)
 
-    override fun onHeard(text: String) = submit(text)
+    override fun onHeard(text: String) = answer(text)
 
     override fun onHearingFailed(permissionMissing: Boolean) {
+        handsFree = false
         if (permissionMissing) {
             microphoneDenied()
             return
@@ -239,6 +312,13 @@ class SongViewModel(application: Application) : AndroidViewModel(application), S
     override fun onSpeechEnded() {
         cue = null
         state = state.copy(phase = SongPhase.IDLE)
+        val target = packageAfterSpeech
+        packageAfterSpeech = null
+        when {
+            target != null -> requestedPackage = target
+            // Saat memindai, tunggu sampai hasilnya selesai dibacakan.
+            handsFree && !announceScan -> listen()
+        }
     }
 
     override fun onVoiceMissing() {

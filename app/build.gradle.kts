@@ -11,8 +11,8 @@ android {
         applicationId = "id.pembersihhp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
         // Alamat rules.json di GitHub, diatur di gradle.properties. Kosong berarti tanpa pembaruan.
         val rulesUrl = providers.gradleProperty("rulesUrl").getOrElse("")
         buildConfigField("String", "RULES_URL", "\"$rulesUrl\"")

@@ -22,8 +22,16 @@ class SongTest {
             "any WhatsApp messages?" to SongCommand.READ_WHATSAPP,
             "lupakan pesan WA" to SongCommand.FORGET_WHATSAPP,
             "kamu bisa apa" to SongCommand.HELP,
+            "berhenti" to SongCommand.STOP,
         )
         expected.forEach { (text, command) -> assertEquals(text, command, SongCommands.parse(text)) }
+    }
+
+    @Test fun `nama aplikasi yang ingin dihapus dikenali`() {
+        assertEquals("Senter Super", SongCommands.appToRemove("Tolong hapus aplikasi Senter Super"))
+        assertEquals("Torch Pro", SongCommands.appToRemove("uninstall Torch Pro."))
+        assertNull(SongCommands.appToRemove("hapus pesan WhatsApp"))
+        assertNull(SongCommands.appToRemove("bagaimana cara hapus virus"))
     }
 
     @Test fun `obrolan biasa bukan perintah`() {

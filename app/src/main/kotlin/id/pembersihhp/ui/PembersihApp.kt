@@ -29,6 +29,13 @@ fun PembersihApp(vm: MainViewModel, song: SongViewModel) = HudTheme {
     BackHandler(enabled = !songOpen && selected != null) { vm.select(null) }
 
     LaunchedEffect(songOpen) { if (songOpen) song.open() else song.halt() }
+    LaunchedEffect(song.requestedPackage) {
+        song.requestedPackage?.let {
+            vm.select(it)
+            songOpen = false
+            song.requestHandled()
+        }
+    }
     LaunchedEffect(progress == null) { if (progress == null) song.onScanFinished() }
 
     Scaffold(

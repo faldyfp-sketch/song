@@ -142,6 +142,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         !it.facts.isSystem && it.risk.level != RiskLevel.SAFE && it.facts.packageName !in trusted
     }
 
+    /** Mencari aplikasi yang boleh dihapus dari namanya, atau null bila belum dipindai. */
+    fun findRemovable(name: String): List<ScannedApp>? {
+        val removable = apps?.filter { !it.facts.isSystem } ?: return null
+        val exact = removable.filter { it.facts.label.equals(name, ignoreCase = true) }
+        return exact.ifEmpty { removable.filter { it.facts.label.contains(name, ignoreCase = true) } }
+    }
+
     fun select(packageName: String?) {
         selectedPackage = packageName
         removalFailed = false
