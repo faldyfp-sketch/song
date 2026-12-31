@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "version": 1,
+  "updated": "2026-12-31",
+  "points": {
+    "accessibility_sideloaded": 40,
+    "imitates_system": 30,
+    "device_admin": 25,
+    "accessibility_overlay": 20,
+    "sms_overlay": 20,
+    "hidden_icon": 20,
+    "sideloaded": 15,
+    "notification_access": 15,
+    "install_packages": 10,
+    "overlay": 10,
+    "boot": 5
+  },
+  "imitatedNames": [
+    "google", "play store", "play services", "play protect", "android system",
+    "system update", "system service", "pembaruan sistem", "layanan sistem"
+  ],
+  "imitatedExactNames": ["android", "settings", "setelan", "pengaturan", "chrome"],
+  "combos": [
+    {
+      "permissions": ["android.permission.CAMERA"],
+      "signals": ["SIDELOADED"],
+      "points": 12,
+      "text": "Contoh gabungan",
+      "source": "https://example.com"
+    }
+  ],
+  "knownBad": [
+    { "package": "com.contoh.jahat", "family": "Contoh", "source": "https://example.com" }
+  ]
+}
