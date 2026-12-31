@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-31",
   "points": {
     "accessibility_sideloaded": 40,
@@ -21,5 +21,11 @@
   ],
   "imitatedExactNames": ["android", "settings", "setelan", "pengaturan", "chrome"],
   "combos": [],
-  "knownBad": []
+  "knownBad": [
+    {"package": "net.iceflow.arcticlink", "family": "ArcticRAT", "source": "https://zimperium.com/blog/arcticrat-ai-powered-android-rat"},
+    {"package": "net.frostlink.iceforge", "family": "ArcticRAT", "source": "https://zimperium.com/blog/arcticrat-ai-powered-android-rat"},
+    {"package": "com.onev.vip", "family": "Hirudo", "source": "https://www.threatfabric.com/blogs/hirudo-from-fake-updates-to-patched-banking-apps"},
+    {"package": "com.koishort.app", "family": "Hirudo", "source": "https://www.threatfabric.com/blogs/hirudo-from-fake-updates-to-patched-banking-apps"},
+    {"package": "com.zoyatv.app", "family": "Hirudo", "source": "https://www.threatfabric.com/blogs/hirudo-from-fake-updates-to-patched-banking-apps"}
+  ]
 }
